@@ -1,0 +1,15 @@
+# Gamble Plus NeoForge (26.2, client-side)
+Tracks /pay sent/received on DonutSMP: sessions, lifetime net, per-player rakeback, HUD, and a
+confirmation prompt on large /pay commands.
+
+Commands: /gp stats | session | reset | hud | limit <amount> | rakeback <pct> [player] | yes | no
+
+Build: JDK 25, `./gradlew build` -> build/libs/. Test with `./gradlew runClient`.
+EDIT the RECEIVED / SENT regexes in ChatParser.java to match DonutSMP's real /pay chat text.
+Data is saved to config/gambleplus-neoforge.json.
+
+## Auctions, giveaways, Twitch chat (tracking only, no automation)
+/gp auction start <seconds> <startbid> <item...>   bids read from chat as "bid 5k"; /gp auction end|cancel
+/gp giveaway start <seconds> <keyword>             entries = players typing the keyword; /gp giveaway draw|cancel
+/gp twitch <channel> | off                         read-only Twitch chat on the HUD (shows up in OBS game capture)
+The mod never sends chat, drops items or pays. Edit CHAT / BID in Events.java to match server chat format.

@@ -28,25 +28,21 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
-  build-uploaded-zip:
+  build-gambleplus-26-2:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - name: Extract uploaded project
-        run: |
-          unzip -q "gambleplus-neoforge 5.zip" -d extracted
-          chmod +x extracted/gambleplus/gradlew
-      - name: Build uploaded project
-        working-directory: extracted/gambleplus
+      - name: Build GamblePlus for Minecraft 26.2
+        working-directory: gambleplus-26.2
         run: ./gradlew --no-daemon build
-      - name: Upload uploaded-project JAR
+      - name: Upload Minecraft 26.2 mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: gambleplus-neoforge
-          path: extracted/gambleplus/build/libs/*.jar
+          name: gambleplus-neoforge-26.2
+          path: gambleplus-26.2/build/libs/*.jar
           if-no-files-found: error
