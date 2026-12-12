@@ -1,7 +1,6 @@
 package com.example.gambleplus;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.client.Minecraft;
@@ -25,6 +24,7 @@ public class GamblePlus {
     private static boolean hudVisible = true;
     private static float hudProgress = 1;
     private static long lastHudFrameNanos = System.nanoTime();
+    private static long hudRenderFrames;
     private static String pendingCommand = null; // /pay waiting for confirmation
     private static boolean bypass = false;
 
@@ -57,10 +57,12 @@ public class GamblePlus {
     }
 
     private void onRenderGui(RenderGuiEvent.Post event) {
+        hudRenderFrames++;
         renderHud(event.getGuiGraphics());
     }
 
     private static void renderHud(GuiGraphicsExtractor g) {
+        g.guiRenderState.up();
         Minecraft mc = Minecraft.getInstance();
         long now = System.nanoTime();
         float frameSeconds = Math.min(0.05f, (now - lastHudFrameNanos) / 1_000_000_000f);
@@ -74,7 +76,7 @@ public class GamblePlus {
         int width = Math.min(190, Math.max(100, g.guiWidth() - 16));
         int x = 8 - Math.round((1 - eased) * (width + 12));
         int y = 8;
-        int height = 64;
+        int height = 48;
         long mins = (System.currentTimeMillis() - l.sessionStart) / 60000;
         long net = l.sessionNet();
         g.fill(x, y, x + width, y + height, withOpacity(0xD9101722, opacity));
@@ -87,8 +89,6 @@ public class GamblePlus {
         g.text(mc.font, Ledger.fmt(net), x + 68, y + 25, withOpacity(net >= 0 ? 0xFF62E6A7 : 0xFFFF7272, opacity), true);
         g.text(mc.font, "IN " + Ledger.fmt(l.sessionIn) + "  OUT " + Ledger.fmt(l.sessionOut),
                 x + 10, y + 39, withOpacity(0xFFE2E8F0, opacity), true);
-        g.fill(x + 9, y + 49, x + width - 9, y + 50, withOpacity(0x665D6A7A, opacity));
-        g.text(mc.font, "RAKEBACK  " + Ledger.fmt(l.rakebackOwed()), x + 10, y + 52, withOpacity(0xFF65D9E8, opacity), true);
         Events.render(g, mc, y + height + 7, x - 8, opacity);
     }
 
@@ -112,9 +112,9 @@ public class GamblePlus {
         Events.registerCommands(e.getDispatcher());
         e.getDispatcher().register(Commands.literal("gp")
             .then(Commands.literal("stats").executes(c -> reply(c.getSource(), String.format(
-                "Session %s (in %s / out %s) | Lifetime %s | Rakeback owed %s",
+                "Session %s (in %s / out %s) | Lifetime %s",
                 Ledger.fmt(l.sessionNet()), Ledger.fmt(l.sessionIn), Ledger.fmt(l.sessionOut),
-                Ledger.fmt(l.totalNet()), Ledger.fmt(l.rakebackOwed())))))
+                Ledger.fmt(l.totalNet()))))
             .then(Commands.literal("session").executes(c -> { l.newSession(); return reply(c.getSource(), "New session started."); }))
             .then(Commands.literal("reset").executes(c -> { l.resetAll(); return reply(c.getSource(), "All stats reset."); }))
             .then(Commands.literal("hud")
@@ -132,20 +132,12 @@ public class GamblePlus {
                     return reply(c.getSource(), "HUD off — sliding out to the left.");
                 }))
                 .then(Commands.literal("status").executes(c -> reply(c.getSource(),
-                        "HUD is " + (hudVisible ? "on" : "off") + "."))))
+                        "HUD is " + (hudVisible ? "on" : "off") + "; render hook has run for "
+                                + hudRenderFrames + " frames."))))
             .then(Commands.literal("limit").then(Commands.argument("amount", LongArgumentType.longArg(0)).executes(c -> {
                 l.confirmThreshold = LongArgumentType.getLong(c, "amount"); l.save();
                 return reply(c.getSource(), "Confirm /pay at or above " + Ledger.fmt(l.confirmThreshold));
             })))
-            .then(Commands.literal("rakeback")
-                .then(Commands.argument("percent", DoubleArgumentType.doubleArg(0, 100)).executes(c -> {
-                    l.rakebackPct = DoubleArgumentType.getDouble(c, "percent"); l.save();
-                    return reply(c.getSource(), "Default rakeback " + l.rakebackPct + "%");
-                }).then(Commands.argument("player", StringArgumentType.word()).executes(c -> {
-                    String p = StringArgumentType.getString(c, "player").toLowerCase();
-                    l.rakebackOverride.put(p, DoubleArgumentType.getDouble(c, "percent")); l.save();
-                    return reply(c.getSource(), "Rakeback for " + p + " set.");
-                }))))
             .then(Commands.literal("yes").executes(c -> {
                 if (pendingCommand == null) return reply(c.getSource(), "Nothing to confirm.");
                 String cmd = pendingCommand; pendingCommand = null;

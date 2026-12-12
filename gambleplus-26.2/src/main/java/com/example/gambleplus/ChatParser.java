@@ -15,9 +15,9 @@ public final class ChatParser {
 
     public static void handleChat(String line, Ledger ledger) {
         Matcher r = RECEIVED.matcher(line);
-        if (r.find()) { ledger.received(r.group(1), parse(r.group(2), r.group(3))); return; }
+        if (r.find()) { ledger.received(parse(r.group(2), r.group(3))); return; }
         Matcher s = SENT.matcher(line);
-        if (s.find()) ledger.sent(s.group(1), parse(s.group(2), s.group(3)));
+        if (s.find()) ledger.sent(parse(s.group(2), s.group(3)));
     }
 
     /** Returns {player, amount} if the typed text is a /pay command, else null. */
