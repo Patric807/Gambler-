@@ -58,7 +58,11 @@ public final class Events {
     }
 
     private static void recordBid(String player, long amount, boolean paid) {
-        if (amount < startBid) return;
+        if (amount < startBid) {
+            if (paid) msg("Payment from §e" + player + "§f received, but " + Ledger.fmt(amount)
+                + " is below this auction's minimum bid of " + Ledger.fmt(startBid) + ".");
+            return;
+        }
         if (amount == highBid) {
             if (paid && player.equalsIgnoreCase(highBidder)) {
                 highBidPaid = true;

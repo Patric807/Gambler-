@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  */
 public final class ChatParser {
     private static final String AMT = "\\$?([\\d.,]+)\\s*([kKmMbB])?";
-    public static final Pattern RECEIVED = Pattern.compile("(?i)^(\\w{3,16}) (?:has )?paid you " + AMT);
+    public static final Pattern RECEIVED = Pattern.compile("(?i)(?:^|[^\\w])([\\w]{3,16})\\s+(?:has\\s+)?paid\\s+you\\s+" + AMT);
     public static final Pattern SENT     = Pattern.compile("(?i)^you (?:have )?paid (\\w{3,16}) " + AMT);
     private static final Pattern PAY_CMD = Pattern.compile("(?i)^/?pay\\s+(\\w+)\\s+" + "([\\d.,]+)\\s*([kKmMbB])?\\s*$");
 
