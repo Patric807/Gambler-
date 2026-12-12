@@ -62,7 +62,7 @@ public class GamblePlus {
     }
 
     private static void renderHud(GuiGraphicsExtractor g) {
-        g.guiRenderState.up();
+        g.nextStratum();
         Minecraft mc = Minecraft.getInstance();
         long now = System.nanoTime();
         float frameSeconds = Math.min(0.05f, (now - lastHudFrameNanos) / 1_000_000_000f);
