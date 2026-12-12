@@ -62,7 +62,7 @@ public class GamblePlus {
 
     private static void renderHud(GuiGraphicsExtractor g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
-        if (!hudVisible || mc.gui.isHidden() || mc.getDebugOverlay().showDebugScreen()) return;
+        if (!hudVisible || mc.getDebugOverlay().showDebugScreen()) return;
         Ledger l = LEDGER;
         int x = 6, y = 6;
         long mins = (System.currentTimeMillis() - l.sessionStart) / 60000;
