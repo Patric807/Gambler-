@@ -114,7 +114,7 @@ public class GamblePlus {
             .then(Commands.literal("stats").executes(c -> reply(c.getSource(), String.format(
                 "Session %s (in %s / out %s) | Lifetime %s",
                 Ledger.fmt(l.sessionNet()), Ledger.fmt(l.sessionIn), Ledger.fmt(l.sessionOut),
-                Ledger.fmt(l.totalNet()))))
+                Ledger.fmt(l.totalNet())))))
             .then(Commands.literal("session").executes(c -> { l.newSession(); return reply(c.getSource(), "New session started."); }))
             .then(Commands.literal("reset").executes(c -> { l.resetAll(); return reply(c.getSource(), "All stats reset."); }))
             .then(Commands.literal("hud")
