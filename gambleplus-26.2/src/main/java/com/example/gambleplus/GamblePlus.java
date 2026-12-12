@@ -38,7 +38,8 @@ public class GamblePlus {
 
     private void onChat(ClientChatReceivedEvent e) {
         String line = e.getMessage().getString();
-        ChatParser.handleChat(line, LEDGER);
+        ChatParser.Payment payment = ChatParser.handleChat(line, LEDGER);
+        if (payment != null) Events.onIncomingPayment(payment.player(), payment.amount());
         Events.onChat(line);
     }
 

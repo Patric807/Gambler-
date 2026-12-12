@@ -11,7 +11,7 @@ EDIT the RECEIVED / SENT regexes in ChatParser.java to match DonutSMP's real /pa
 Data is saved to config/gambleplus-neoforge.json.
 
 ## Auctions, giveaways, Twitch chat (tracking only, no automation)
-/gp auction start <seconds> <startbid> <item...>   bids read from chat as "bid 5k"; /gp auction end|cancel
+/gp auction start <seconds> <startbid> <item...>   incoming /pay and chat bids like "bid 5k" count; /gp auction end|cancel
 /gp giveaway start <seconds> <keyword>             entries = players typing the keyword; /gp giveaway draw|cancel
 /gp twitch <channel> | off                         read-only Twitch chat on the HUD (shows up in OBS game capture)
 The mod never sends chat, drops items or pays. Edit CHAT / BID in Events.java to match server chat format.

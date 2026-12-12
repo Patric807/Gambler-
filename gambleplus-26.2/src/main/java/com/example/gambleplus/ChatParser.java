@@ -13,12 +13,19 @@ public final class ChatParser {
     public static final Pattern SENT     = Pattern.compile("(?i)^you (?:have )?paid (\\w{3,16}) " + AMT);
     private static final Pattern PAY_CMD = Pattern.compile("(?i)^/?pay\\s+(\\w+)\\s+" + "([\\d.,]+)\\s*([kKmMbB])?\\s*$");
 
-    public static void handleChat(String line, Ledger ledger) {
+    public static Payment handleChat(String line, Ledger ledger) {
         Matcher r = RECEIVED.matcher(line);
-        if (r.find()) { ledger.received(parse(r.group(2), r.group(3))); return; }
+        if (r.find()) {
+            long amount = parse(r.group(2), r.group(3));
+            ledger.received(amount);
+            return new Payment(r.group(1), amount);
+        }
         Matcher s = SENT.matcher(line);
         if (s.find()) ledger.sent(parse(s.group(2), s.group(3)));
+        return null;
     }
+
+    public record Payment(String player, long amount) {}
 
     /** Returns {player, amount} if the typed text is a /pay command, else null. */
     public static Object[] parsePayCommand(String typed) {

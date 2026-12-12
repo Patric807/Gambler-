@@ -17,9 +17,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Auctions + giveaways. TRACKING ONLY: reads chat, keeps time, picks winners and tells YOU locally.
+ * Auctions + giveaways. TRACKING ONLY: reads chat/payments, keeps time, picks winners and tells YOU locally.
  * It never sends chat, drops items, or pays anyone. You do those by hand.
- * Chat patterns are placeholders: edit CHAT / BID to match how DonutSMP formats player chat.
+ * Chat patterns are placeholders: edit CHAT / BID and ChatParser.RECEIVED to match server chat.
  */
 public final class Events {
     private static final Pattern CHAT = Pattern.compile("(\\w{3,16})\\s*[:>»]\\s*(.+)$");
@@ -27,6 +27,7 @@ public final class Events {
 
     // auction
     static boolean auctionOn; static String auctionItem = ""; static long startBid, highBid, auctionStart, auctionEnd; static String highBidder;
+    static boolean highBidPaid;
     // giveaway
     static boolean giveawayOn; static String keyword = ""; static long giveawayStart, giveawayEnd;
     static final Set<String> entrants = new LinkedHashSet<>();
@@ -44,15 +45,32 @@ public final class Events {
             Matcher b = BID.matcher(text);
             if (b.find()) {
                 long amt = ChatParser.parse(b.group(1), b.group(2));
-                if (amt > highBid && amt >= startBid) {
-                    highBid = amt; highBidder = name;
-                    msg("New high bid: §e" + name + " " + Ledger.fmt(amt));
-                }
+                recordBid(name, amt, false);
             }
         }
         if (giveawayOn && text.equalsIgnoreCase(keyword) && entrants.add(name)) {
             msg(name + " entered (" + entrants.size() + " total)");
         }
+    }
+
+    public static void onIncomingPayment(String player, long amount) {
+        if (auctionOn) recordBid(player, amount, true);
+    }
+
+    private static void recordBid(String player, long amount, boolean paid) {
+        if (amount < startBid) return;
+        if (amount == highBid) {
+            if (paid && player.equalsIgnoreCase(highBidder)) {
+                highBidPaid = true;
+                msg("Payment confirmed for high bid: §e" + player + " " + Ledger.fmt(amount));
+            }
+            return;
+        }
+        if (amount < highBid) return;
+        highBid = amount;
+        highBidder = player;
+        highBidPaid = paid;
+        msg((paid ? "Payment bid received: " : "New high bid: ") + "§e" + player + " " + Ledger.fmt(amount));
     }
 
     public static void onTick(ClientTickEvent.Post e) {
@@ -64,8 +82,10 @@ public final class Events {
     static void endAuction() {
         auctionOn = false;
         if (highBidder == null) msg("Auction for " + auctionItem + " ended with no bids.");
-        else msg("SOLD: " + auctionItem + " to §e" + highBidder + "§f for §a" + Ledger.fmt(highBid)
-            + "§f. Wait for their /pay, then hand over the item yourself.");
+        else if (highBidPaid) msg("SOLD: " + auctionItem + " to §e" + highBidder + "§f for §a"
+            + Ledger.fmt(highBid) + "§f (payment received). Hand over the item yourself.");
+        else msg("Highest bid for " + auctionItem + ": §e" + highBidder + "§f at §a" + Ledger.fmt(highBid)
+            + "§f. Confirm payment, then hand over the item yourself.");
     }
 
     static void draw() {
@@ -155,8 +175,9 @@ public final class Events {
                         startBid = LongArgumentType.getLong(c, "startbid");
                         auctionStart = System.currentTimeMillis();
                         auctionEnd = auctionStart + IntegerArgumentType.getInteger(c, "seconds") * 1000L;
-                        highBid = 0; highBidder = null; auctionOn = true;
-                        return reply(c.getSource(), "Auction started for " + auctionItem + ". Announce it in chat yourself; bids are read from chat as 'bid 5k'.");
+                        highBid = 0; highBidder = null; highBidPaid = false; auctionOn = true;
+                        return reply(c.getSource(), "Auction started for " + auctionItem
+                            + ". Incoming /pay counts as a bid; chat bids like 'bid 5k' are also tracked. Announce it yourself.");
                     })))))
                 .then(Commands.literal("end").executes(c -> { if (auctionOn) endAuction(); return Command.SINGLE_SUCCESS; }))
                 .then(Commands.literal("cancel").executes(c -> { auctionOn = false; return reply(c.getSource(), "Auction cancelled."); })))
