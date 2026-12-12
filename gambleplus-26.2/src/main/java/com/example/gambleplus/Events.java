@@ -26,9 +26,9 @@ public final class Events {
     private static final Pattern BID = Pattern.compile("(?i)^bid\\s+\\$?([\\d.,]+)\\s*([kKmMbB])?\\b");
 
     // auction
-    static boolean auctionOn; static String auctionItem = ""; static long startBid, highBid, auctionEnd; static String highBidder;
+    static boolean auctionOn; static String auctionItem = ""; static long startBid, highBid, auctionStart, auctionEnd; static String highBidder;
     // giveaway
-    static boolean giveawayOn; static String keyword = ""; static long giveawayEnd;
+    static boolean giveawayOn; static String keyword = ""; static long giveawayStart, giveawayEnd;
     static final Set<String> entrants = new LinkedHashSet<>();
 
     private static void msg(String s) {
@@ -75,25 +75,61 @@ public final class Events {
         msg("Giveaway winner: §a" + l.get(new Random().nextInt(l.size())) + "§f (of " + l.size() + " entries)");
     }
 
-    public static void render(GuiGraphicsExtractor g, Minecraft mc) {
+    public static void render(GuiGraphicsExtractor g, Minecraft mc, int top) {
         long now = System.currentTimeMillis();
-        int x = 6, y = 56;
+        int x = 8, y = top;
+        int width = Math.min(230, g.guiWidth() - 16);
         if (auctionOn) {
-            g.text(mc.font, "Auction: " + auctionItem + " (" + Math.max(0, (auctionEnd - now) / 1000) + "s)", x, y, 0xFFFFAA00, true);
-            g.text(mc.font, highBidder == null ? "No bids (min " + Ledger.fmt(startBid) + ")"
-                : "High: " + highBidder + " " + Ledger.fmt(highBid), x, y + 11, 0xFFFFFFFF, true);
-            y += 24;
+            long secondsLeft = Math.max(0, (auctionEnd - now) / 1000);
+            int cardHeight = 58;
+            g.fill(x, y, x + width, y + cardHeight, 0xD9101722);
+            g.fill(x, y, x + width, y + 2, 0xFFFFA83D);
+            g.fill(x, y + 2, x + 3, y + cardHeight, 0xFFFFA83D);
+            g.text(mc.font, "LIVE AUCTION", x + 10, y + 7, 0xFFFFB45C, true);
+            g.text(mc.font, secondsLeft + "s", x + width - 36, y + 7, 0xFFFFE6C7, true);
+            g.text(mc.font, mc.font.plainSubstrByWidth(auctionItem, width - 20), x + 10, y + 20, 0xFFFFFFFF, true);
+            String bidLine = highBidder == null
+                    ? "Waiting for bids · min " + Ledger.fmt(startBid)
+                    : highBidder + " leads · " + Ledger.fmt(highBid);
+            g.text(mc.font, mc.font.plainSubstrByWidth(bidLine, width - 20), x + 10, y + 34, 0xFFE2E8F0, true);
+            drawTimerBar(g, x + 10, y + 49, width - 20, auctionStart, auctionEnd, now, 0xFFFFA83D);
+            y += cardHeight + 6;
         }
         if (giveawayOn) {
-            g.text(mc.font, "Giveaway: type '" + keyword + "' (" + Math.max(0, (giveawayEnd - now) / 1000)
-                + "s, " + entrants.size() + " in)", x, y, 0xFF55FFFF, true);
+            long secondsLeft = Math.max(0, (giveawayEnd - now) / 1000);
+            int cardHeight = 58;
+            g.fill(x, y, x + width, y + cardHeight, 0xD9101722);
+            g.fill(x, y, x + width, y + 2, 0xFF46D9CF);
+            g.fill(x, y + 2, x + 3, y + cardHeight, 0xFF46D9CF);
+            g.text(mc.font, "GIVEAWAY", x + 10, y + 7, 0xFF65E6D8, true);
+            g.text(mc.font, secondsLeft + "s", x + width - 36, y + 7, 0xFFC9FFFA, true);
+            g.text(mc.font, "Type " + keyword + " to enter", x + 10, y + 20, 0xFFFFFFFF, true);
+            g.text(mc.font, entrants.size() + (entrants.size() == 1 ? " entry" : " entries"),
+                    x + 10, y + 34, 0xFFE2E8F0, true);
+            drawTimerBar(g, x + 10, y + 49, width - 20, giveawayStart, giveawayEnd, now, 0xFF46D9CF);
+            y += cardHeight + 6;
         }
         int n = TwitchChat.LINES.size();
-        int ty = g.guiHeight() - 30 - n * 10;
-        for (String s : TwitchChat.LINES) {
-            g.text(mc.font, mc.font.plainSubstrByWidth(s, 260), x, ty, 0xFFFFFFFF, true);
-            ty += 10;
+        if (n > 0) {
+            int chatHeight = n * 10 + 20;
+            int ty = g.guiHeight() - chatHeight - 8;
+            g.fill(x, ty, x + width, ty + chatHeight, 0xC9101722);
+            g.fill(x, ty, x + width, ty + 2, 0xFFB36BFF);
+            g.text(mc.font, "TWITCH CHAT", x + 9, ty + 6, 0xFFD8B4FE, true);
+            ty += 18;
+            for (String s : TwitchChat.LINES) {
+                g.text(mc.font, mc.font.plainSubstrByWidth(s, width - 18), x + 9, ty, 0xFFFFFFFF, true);
+                ty += 10;
+            }
         }
+    }
+
+    private static void drawTimerBar(GuiGraphicsExtractor g, int x, int y, int width,
+                                     long start, long end, long now, int color) {
+        long duration = Math.max(1, end - start);
+        float remaining = Math.max(0, Math.min(1, (end - now) / (float) duration));
+        g.fill(x, y, x + width, y + 3, 0xFF344151);
+        g.fill(x, y, x + Math.round(width * remaining), y + 3, color);
     }
 
     private static int reply(CommandSourceStack s, String t) {
@@ -110,7 +146,8 @@ public final class Events {
                     .then(Commands.argument("item", StringArgumentType.greedyString()).executes(c -> {
                         auctionItem = StringArgumentType.getString(c, "item");
                         startBid = LongArgumentType.getLong(c, "startbid");
-                        auctionEnd = System.currentTimeMillis() + IntegerArgumentType.getInteger(c, "seconds") * 1000L;
+                        auctionStart = System.currentTimeMillis();
+                        auctionEnd = auctionStart + IntegerArgumentType.getInteger(c, "seconds") * 1000L;
                         highBid = 0; highBidder = null; auctionOn = true;
                         return reply(c.getSource(), "Auction started for " + auctionItem + ". Announce it in chat yourself; bids are read from chat as 'bid 5k'.");
                     })))))
@@ -121,7 +158,8 @@ public final class Events {
                     .then(Commands.argument("seconds", IntegerArgumentType.integer(5, 3600))
                     .then(Commands.argument("keyword", StringArgumentType.word()).executes(c -> {
                         keyword = StringArgumentType.getString(c, "keyword");
-                        giveawayEnd = System.currentTimeMillis() + IntegerArgumentType.getInteger(c, "seconds") * 1000L;
+                        giveawayStart = System.currentTimeMillis();
+                        giveawayEnd = giveawayStart + IntegerArgumentType.getInteger(c, "seconds") * 1000L;
                         entrants.clear(); giveawayOn = true;
                         return reply(c.getSource(), "Giveaway started. Players enter by typing '" + keyword + "' in chat.");
                     }))))

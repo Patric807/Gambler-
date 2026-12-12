@@ -64,13 +64,23 @@ public class GamblePlus {
         Minecraft mc = Minecraft.getInstance();
         if (!hudVisible || mc.getDebugOverlay().showDebugScreen()) return;
         Ledger l = LEDGER;
-        int x = 6, y = 6;
+        int x = 8, y = 8;
+        int width = Math.min(190, g.guiWidth() - 16);
+        int height = 64;
         long mins = (System.currentTimeMillis() - l.sessionStart) / 60000;
-        g.text(mc.font, "Gamble Plus (" + mins + "m)", x, y, 0xFFFFD700, true);
-        g.text(mc.font, "Session: " + Ledger.fmt(l.sessionNet()), x, y + 11, l.sessionNet() >= 0 ? 0xFF55FF55 : 0xFFFF5555, true);
-        g.text(mc.font, "In " + Ledger.fmt(l.sessionIn) + " / Out " + Ledger.fmt(l.sessionOut), x, y + 22, 0xFFFFFFFF, true);
-        g.text(mc.font, "Rakeback: " + Ledger.fmt(l.rakebackOwed()), x, y + 33, 0xFF55FFFF, true);
-        Events.render(g, mc);
+        long net = l.sessionNet();
+        g.fill(x, y, x + width, y + height, 0xD9101722);
+        g.fill(x, y, x + width, y + 2, 0xFFFFC857);
+        g.fill(x, y + 2, x + 3, y + height, 0xFFFFC857);
+        g.text(mc.font, "GAMBLE PLUS", x + 10, y + 7, 0xFFFFD166, true);
+        g.text(mc.font, String.format("%dm", mins), x + width - 34, y + 7, 0xFFB7C4D3, true);
+        g.fill(x + 9, y + 20, x + width - 9, y + 21, 0x665D6A7A);
+        g.text(mc.font, "SESSION", x + 10, y + 26, 0xFF9EADBD, true);
+        g.text(mc.font, Ledger.fmt(net), x + 68, y + 25, net >= 0 ? 0xFF62E6A7 : 0xFFFF7272, true);
+        g.text(mc.font, "IN " + Ledger.fmt(l.sessionIn) + "  OUT " + Ledger.fmt(l.sessionOut),
+                x + 10, y + 39, 0xFFE2E8F0, true);
+        g.text(mc.font, "RAKEBACK  " + Ledger.fmt(l.rakebackOwed()), x + 10, y + 52, 0xFF65D9E8, true);
+        Events.render(g, mc, y + height + 7);
     }
 
     private static void msg(String s) {
@@ -93,7 +103,12 @@ public class GamblePlus {
                 Ledger.fmt(l.totalNet()), Ledger.fmt(l.rakebackOwed())))))
             .then(Commands.literal("session").executes(c -> { l.newSession(); return reply(c.getSource(), "New session started."); }))
             .then(Commands.literal("reset").executes(c -> { l.resetAll(); return reply(c.getSource(), "All stats reset."); }))
-            .then(Commands.literal("hud").executes(c -> { hudVisible = !hudVisible; return reply(c.getSource(), "HUD " + (hudVisible ? "on" : "off")); }))
+            .then(Commands.literal("hud").executes(c -> {
+                hudVisible = !hudVisible;
+                return reply(c.getSource(), hudVisible
+                        ? "HUD on — the stats panel appears in the upper-left while you are in a world."
+                        : "HUD off — type /gp hud again to show it.");
+            }))
             .then(Commands.literal("limit").then(Commands.argument("amount", LongArgumentType.longArg(0)).executes(c -> {
                 l.confirmThreshold = LongArgumentType.getLong(c, "amount"); l.save();
                 return reply(c.getSource(), "Confirm /pay at or above " + Ledger.fmt(l.confirmThreshold));

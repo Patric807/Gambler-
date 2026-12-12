@@ -6,7 +6,7 @@ license = "MIT"
 modId = "gambleplus"
 version = "1.0.0"
 displayName = "Gamble Plus"
-description = "Client-side gambling stats tracker and HUD (profit, win rate, streaks)."
+description = "Payment stats HUD, auction and giveaway tracking, and Twitch chat overlay."
 
 [[dependencies.gambleplus]]
 modId = "neoforge"
