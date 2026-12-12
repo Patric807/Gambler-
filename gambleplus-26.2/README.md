@@ -4,6 +4,8 @@ confirmation prompt on large /pay commands.
 
 Commands: /gp stats | session | reset | hud | limit <amount> | rakeback <pct> [player] | yes | no
 
+The HUD appears in the upper-left while you are in a world. `/gp hud` toggles that overlay; `/gp stats` prints a separate chat summary and works the same whether the HUD is on or off.
+
 Build: JDK 25, `./gradlew build` -> build/libs/. Test with `./gradlew runClient`.
 EDIT the RECEIVED / SENT regexes in ChatParser.java to match DonutSMP's real /pay chat text.
 Data is saved to config/gambleplus-neoforge.json.

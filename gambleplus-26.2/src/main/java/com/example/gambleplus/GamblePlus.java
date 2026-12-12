@@ -66,10 +66,10 @@ public class GamblePlus {
         Ledger l = LEDGER;
         int x = 6, y = 6;
         long mins = (System.currentTimeMillis() - l.sessionStart) / 60000;
-        g.text(mc.font, "Gamble Plus (" + mins + "m)", x, y, 0xFFD700, true);
-        g.text(mc.font, "Session: " + Ledger.fmt(l.sessionNet()), x, y + 11, l.sessionNet() >= 0 ? 0x55FF55 : 0xFF5555, true);
-        g.text(mc.font, "In " + Ledger.fmt(l.sessionIn) + " / Out " + Ledger.fmt(l.sessionOut), x, y + 22, 0xFFFFFF, true);
-        g.text(mc.font, "Rakeback: " + Ledger.fmt(l.rakebackOwed()), x, y + 33, 0x55FFFF, true);
+        g.text(mc.font, "Gamble Plus (" + mins + "m)", x, y, 0xFFFFD700, true);
+        g.text(mc.font, "Session: " + Ledger.fmt(l.sessionNet()), x, y + 11, l.sessionNet() >= 0 ? 0xFF55FF55 : 0xFFFF5555, true);
+        g.text(mc.font, "In " + Ledger.fmt(l.sessionIn) + " / Out " + Ledger.fmt(l.sessionOut), x, y + 22, 0xFFFFFFFF, true);
+        g.text(mc.font, "Rakeback: " + Ledger.fmt(l.rakebackOwed()), x, y + 33, 0xFF55FFFF, true);
         Events.render(g, mc);
     }
 

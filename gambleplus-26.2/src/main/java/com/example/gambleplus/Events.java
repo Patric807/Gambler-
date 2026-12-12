@@ -79,19 +79,19 @@ public final class Events {
         long now = System.currentTimeMillis();
         int x = 6, y = 56;
         if (auctionOn) {
-            g.text(mc.font, "Auction: " + auctionItem + " (" + Math.max(0, (auctionEnd - now) / 1000) + "s)", x, y, 0xFFAA00, true);
+            g.text(mc.font, "Auction: " + auctionItem + " (" + Math.max(0, (auctionEnd - now) / 1000) + "s)", x, y, 0xFFFFAA00, true);
             g.text(mc.font, highBidder == null ? "No bids (min " + Ledger.fmt(startBid) + ")"
-                : "High: " + highBidder + " " + Ledger.fmt(highBid), x, y + 11, 0xFFFFFF, true);
+                : "High: " + highBidder + " " + Ledger.fmt(highBid), x, y + 11, 0xFFFFFFFF, true);
             y += 24;
         }
         if (giveawayOn) {
             g.text(mc.font, "Giveaway: type '" + keyword + "' (" + Math.max(0, (giveawayEnd - now) / 1000)
-                + "s, " + entrants.size() + " in)", x, y, 0x55FFFF, true);
+                + "s, " + entrants.size() + " in)", x, y, 0xFF55FFFF, true);
         }
         int n = TwitchChat.LINES.size();
         int ty = g.guiHeight() - 30 - n * 10;
         for (String s : TwitchChat.LINES) {
-            g.text(mc.font, mc.font.plainSubstrByWidth(s, 260), x, ty, 0xFFFFFF, true);
+            g.text(mc.font, mc.font.plainSubstrByWidth(s, 260), x, ty, 0xFFFFFFFF, true);
             ty += 10;
         }
     }
