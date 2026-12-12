@@ -6,11 +6,11 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -57,25 +57,25 @@ public class GamblePlus {
     }
 
     private void registerLayers(RegisterGuiLayersEvent e) {
-        e.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MOD_ID, "hud"), GamblePlus::renderHud);
+        e.registerAboveAll(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), GamblePlus::renderHud);
     }
 
-    private static void renderHud(GuiGraphics g, DeltaTracker dt) {
+    private static void renderHud(GuiGraphicsExtractor g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
-        if (!hudVisible || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
+        if (!hudVisible || mc.gui.isHidden() || mc.getDebugOverlay().showDebugScreen()) return;
         Ledger l = LEDGER;
         int x = 6, y = 6;
         long mins = (System.currentTimeMillis() - l.sessionStart) / 60000;
-        g.drawString(mc.font, "Gamble Plus (" + mins + "m)", x, y, 0xFFD700, true);
-        g.drawString(mc.font, "Session: " + Ledger.fmt(l.sessionNet()), x, y + 11, l.sessionNet() >= 0 ? 0x55FF55 : 0xFF5555, true);
-        g.drawString(mc.font, "In " + Ledger.fmt(l.sessionIn) + " / Out " + Ledger.fmt(l.sessionOut), x, y + 22, 0xFFFFFF, true);
-        g.drawString(mc.font, "Rakeback: " + Ledger.fmt(l.rakebackOwed()), x, y + 33, 0x55FFFF, true);
+        g.text(mc.font, "Gamble Plus (" + mins + "m)", x, y, 0xFFD700, true);
+        g.text(mc.font, "Session: " + Ledger.fmt(l.sessionNet()), x, y + 11, l.sessionNet() >= 0 ? 0x55FF55 : 0xFF5555, true);
+        g.text(mc.font, "In " + Ledger.fmt(l.sessionIn) + " / Out " + Ledger.fmt(l.sessionOut), x, y + 22, 0xFFFFFF, true);
+        g.text(mc.font, "Rakeback: " + Ledger.fmt(l.rakebackOwed()), x, y + 33, 0x55FFFF, true);
         Events.render(g, mc);
     }
 
     private static void msg(String s) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.displayClientMessage(Component.literal(s), false);
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal(s));
     }
 
     private static int reply(CommandSourceStack src, String s) {

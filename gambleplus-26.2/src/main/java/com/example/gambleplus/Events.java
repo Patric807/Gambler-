@@ -6,7 +6,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -33,7 +33,7 @@ public final class Events {
 
     private static void msg(String s) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.displayClientMessage(Component.literal("§6[Gamble Plus] §f" + s), false);
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§6[Gamble Plus] §f" + s));
     }
 
     public static void onChat(String line) {
@@ -75,23 +75,23 @@ public final class Events {
         msg("Giveaway winner: §a" + l.get(new Random().nextInt(l.size())) + "§f (of " + l.size() + " entries)");
     }
 
-    public static void render(GuiGraphics g, Minecraft mc) {
+    public static void render(GuiGraphicsExtractor g, Minecraft mc) {
         long now = System.currentTimeMillis();
         int x = 6, y = 56;
         if (auctionOn) {
-            g.drawString(mc.font, "Auction: " + auctionItem + " (" + Math.max(0, (auctionEnd - now) / 1000) + "s)", x, y, 0xFFAA00, true);
-            g.drawString(mc.font, highBidder == null ? "No bids (min " + Ledger.fmt(startBid) + ")"
+            g.text(mc.font, "Auction: " + auctionItem + " (" + Math.max(0, (auctionEnd - now) / 1000) + "s)", x, y, 0xFFAA00, true);
+            g.text(mc.font, highBidder == null ? "No bids (min " + Ledger.fmt(startBid) + ")"
                 : "High: " + highBidder + " " + Ledger.fmt(highBid), x, y + 11, 0xFFFFFF, true);
             y += 24;
         }
         if (giveawayOn) {
-            g.drawString(mc.font, "Giveaway: type '" + keyword + "' (" + Math.max(0, (giveawayEnd - now) / 1000)
+            g.text(mc.font, "Giveaway: type '" + keyword + "' (" + Math.max(0, (giveawayEnd - now) / 1000)
                 + "s, " + entrants.size() + " in)", x, y, 0x55FFFF, true);
         }
         int n = TwitchChat.LINES.size();
         int ty = g.guiHeight() - 30 - n * 10;
         for (String s : TwitchChat.LINES) {
-            g.drawString(mc.font, mc.font.plainSubstrByWidth(s, 260), x, ty, 0xFFFFFF, true);
+            g.text(mc.font, mc.font.plainSubstrByWidth(s, 260), x, ty, 0xFFFFFF, true);
             ty += 10;
         }
     }
