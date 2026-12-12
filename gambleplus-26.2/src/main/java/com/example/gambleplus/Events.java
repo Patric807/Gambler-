@@ -75,61 +75,68 @@ public final class Events {
         msg("Giveaway winner: §a" + l.get(new Random().nextInt(l.size())) + "§f (of " + l.size() + " entries)");
     }
 
-    public static void render(GuiGraphicsExtractor g, Minecraft mc, int top) {
+    public static void render(GuiGraphicsExtractor g, Minecraft mc, int top, int xOffset, float opacity) {
         long now = System.currentTimeMillis();
-        int x = 8, y = top;
-        int width = Math.min(230, g.guiWidth() - 16);
+        int x = 8 + xOffset, y = top;
+        int width = Math.min(230, Math.max(100, g.guiWidth() - 16));
         if (auctionOn) {
             long secondsLeft = Math.max(0, (auctionEnd - now) / 1000);
+            float pulse = (float) (0.5 + 0.5 * Math.sin(now / 180.0));
             int cardHeight = 58;
-            g.fill(x, y, x + width, y + cardHeight, 0xD9101722);
-            g.fill(x, y, x + width, y + 2, 0xFFFFA83D);
-            g.fill(x, y + 2, x + 3, y + cardHeight, 0xFFFFA83D);
-            g.text(mc.font, "LIVE AUCTION", x + 10, y + 7, 0xFFFFB45C, true);
-            g.text(mc.font, secondsLeft + "s", x + width - 36, y + 7, 0xFFFFE6C7, true);
-            g.text(mc.font, mc.font.plainSubstrByWidth(auctionItem, width - 20), x + 10, y + 20, 0xFFFFFFFF, true);
+            g.fill(x, y, x + width, y + cardHeight, GamblePlus.withOpacity(0xD9101722, opacity));
+            g.fill(x, y, x + width, y + 2, GamblePlus.withOpacity(0xFFFFA83D, opacity));
+            g.fill(x, y + 2, x + 3, y + cardHeight, GamblePlus.withOpacity(0xFFFFA83D, opacity));
+            g.fill(x + 10, y + 7, x + 15 + Math.round(5 * pulse), y + 12,
+                    GamblePlus.withOpacity(0xFFFFA83D, opacity));
+            g.text(mc.font, "LIVE AUCTION", x + 19, y + 7, GamblePlus.withOpacity(0xFFFFB45C, opacity), true);
+            g.text(mc.font, secondsLeft + "s", x + width - 36, y + 7, GamblePlus.withOpacity(0xFFFFE6C7, opacity), true);
+            g.text(mc.font, mc.font.plainSubstrByWidth(auctionItem, width - 20), x + 10, y + 20, GamblePlus.withOpacity(0xFFFFFFFF, opacity), true);
             String bidLine = highBidder == null
                     ? "Waiting for bids · min " + Ledger.fmt(startBid)
                     : highBidder + " leads · " + Ledger.fmt(highBid);
-            g.text(mc.font, mc.font.plainSubstrByWidth(bidLine, width - 20), x + 10, y + 34, 0xFFE2E8F0, true);
-            drawTimerBar(g, x + 10, y + 49, width - 20, auctionStart, auctionEnd, now, 0xFFFFA83D);
+            g.text(mc.font, mc.font.plainSubstrByWidth(bidLine, width - 20), x + 10, y + 34, GamblePlus.withOpacity(0xFFE2E8F0, opacity), true);
+            drawTimerBar(g, x + 10, y + 49, width - 20, auctionStart, auctionEnd, now, 0xFFFFA83D, opacity);
             y += cardHeight + 6;
         }
         if (giveawayOn) {
             long secondsLeft = Math.max(0, (giveawayEnd - now) / 1000);
+            float pulse = (float) (0.5 + 0.5 * Math.sin(now / 220.0));
             int cardHeight = 58;
-            g.fill(x, y, x + width, y + cardHeight, 0xD9101722);
-            g.fill(x, y, x + width, y + 2, 0xFF46D9CF);
-            g.fill(x, y + 2, x + 3, y + cardHeight, 0xFF46D9CF);
-            g.text(mc.font, "GIVEAWAY", x + 10, y + 7, 0xFF65E6D8, true);
-            g.text(mc.font, secondsLeft + "s", x + width - 36, y + 7, 0xFFC9FFFA, true);
-            g.text(mc.font, "Type " + keyword + " to enter", x + 10, y + 20, 0xFFFFFFFF, true);
+            g.fill(x, y, x + width, y + cardHeight, GamblePlus.withOpacity(0xD9101722, opacity));
+            g.fill(x, y, x + width, y + 2, GamblePlus.withOpacity(0xFF46D9CF, opacity));
+            g.fill(x, y + 2, x + 3, y + cardHeight, GamblePlus.withOpacity(0xFF46D9CF, opacity));
+            g.fill(x + 10, y + 7, x + 15 + Math.round(5 * pulse), y + 12,
+                    GamblePlus.withOpacity(0xFF46D9CF, opacity));
+            g.text(mc.font, "GIVEAWAY", x + 19, y + 7, GamblePlus.withOpacity(0xFF65E6D8, opacity), true);
+            g.text(mc.font, secondsLeft + "s", x + width - 36, y + 7, GamblePlus.withOpacity(0xFFC9FFFA, opacity), true);
+            g.text(mc.font, "Type " + keyword + " to enter", x + 10, y + 20, GamblePlus.withOpacity(0xFFFFFFFF, opacity), true);
             g.text(mc.font, entrants.size() + (entrants.size() == 1 ? " entry" : " entries"),
-                    x + 10, y + 34, 0xFFE2E8F0, true);
-            drawTimerBar(g, x + 10, y + 49, width - 20, giveawayStart, giveawayEnd, now, 0xFF46D9CF);
+                    x + 10, y + 34, GamblePlus.withOpacity(0xFFE2E8F0, opacity), true);
+            drawTimerBar(g, x + 10, y + 49, width - 20, giveawayStart, giveawayEnd, now, 0xFF46D9CF, opacity);
             y += cardHeight + 6;
         }
         int n = TwitchChat.LINES.size();
         if (n > 0) {
             int chatHeight = n * 10 + 20;
             int ty = g.guiHeight() - chatHeight - 8;
-            g.fill(x, ty, x + width, ty + chatHeight, 0xC9101722);
-            g.fill(x, ty, x + width, ty + 2, 0xFFB36BFF);
-            g.text(mc.font, "TWITCH CHAT", x + 9, ty + 6, 0xFFD8B4FE, true);
+            g.fill(x, ty, x + width, ty + chatHeight, GamblePlus.withOpacity(0xC9101722, opacity));
+            g.fill(x, ty, x + width, ty + 2, GamblePlus.withOpacity(0xFFB36BFF, opacity));
+            g.text(mc.font, "TWITCH CHAT", x + 9, ty + 6, GamblePlus.withOpacity(0xFFD8B4FE, opacity), true);
             ty += 18;
             for (String s : TwitchChat.LINES) {
-                g.text(mc.font, mc.font.plainSubstrByWidth(s, width - 18), x + 9, ty, 0xFFFFFFFF, true);
+                g.text(mc.font, mc.font.plainSubstrByWidth(s, width - 18), x + 9, ty,
+                        GamblePlus.withOpacity(0xFFFFFFFF, opacity), true);
                 ty += 10;
             }
         }
     }
 
     private static void drawTimerBar(GuiGraphicsExtractor g, int x, int y, int width,
-                                     long start, long end, long now, int color) {
+                                     long start, long end, long now, int color, float opacity) {
         long duration = Math.max(1, end - start);
         float remaining = Math.max(0, Math.min(1, (end - now) / (float) duration));
-        g.fill(x, y, x + width, y + 3, 0xFF344151);
-        g.fill(x, y, x + Math.round(width * remaining), y + 3, color);
+        g.fill(x, y, x + width, y + 3, GamblePlus.withOpacity(0xFF344151, opacity));
+        g.fill(x, y, x + Math.round(width * remaining), y + 3, GamblePlus.withOpacity(color, opacity));
     }
 
     private static int reply(CommandSourceStack s, String t) {
