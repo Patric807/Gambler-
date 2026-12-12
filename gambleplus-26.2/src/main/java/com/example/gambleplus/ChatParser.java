@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  * RECEIVED / SENT so group 1 = player name, group 2 = number, group 3 = optional k/m/b.
  */
 public final class ChatParser {
-    private static final String AMT = "\\$?([\\d.,]+)\\s*([kKmMbB])?";
+    private static final String AMT = "\\$?((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|\\.\\d+)\\s*([kKmMbB])?";
     public static final Pattern RECEIVED = Pattern.compile("(?i)(?:^|[^\\w])([\\w]{3,16})\\s+(?:has\\s+)?paid\\s+you\\s+" + AMT);
     public static final Pattern SENT     = Pattern.compile("(?i)^you (?:have )?paid (\\w{3,16}) " + AMT);
     private static final Pattern PAY_CMD = Pattern.compile("(?i)^/?pay\\s+(\\w+)\\s+" + "([\\d.,]+)\\s*([kKmMbB])?\\s*$");

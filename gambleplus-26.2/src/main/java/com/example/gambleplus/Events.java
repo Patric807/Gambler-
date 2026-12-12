@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  */
 public final class Events {
     private static final Pattern CHAT = Pattern.compile("(\\w{3,16})\\s*[:>»]\\s*(.+)$");
-    private static final Pattern BID = Pattern.compile("(?i)^bid\\s+\\$?([\\d.,]+)\\s*([kKmMbB])?\\b");
+    private static final Pattern BID = Pattern.compile("(?i)^bid\\s+\\$?((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|\\.\\d+)\\s*([kKmMbB])?\\b");
 
     // auction
     static boolean auctionOn; static String auctionItem = ""; static long startBid, highBid, auctionStart, auctionEnd; static String highBidder;
