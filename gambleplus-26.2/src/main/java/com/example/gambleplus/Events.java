@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
 public final class Events {
     private static final Pattern CHAT = Pattern.compile("(\\w{3,16})\\s*[:>»]\\s*(.+)$");
     private static final Pattern BID = Pattern.compile("(?i)^bid\\s+\\$?((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|\\.\\d+)\\s*([kKmMbB])?\\b");
+    private static final long PAYMENT_GRACE_MS = 30_000L;
 
     // auction
     static boolean auctionOn; static String auctionItem = ""; static long startBid, highBid, auctionStart, auctionEnd; static String highBidder;
@@ -41,7 +42,7 @@ public final class Events {
         Matcher m = CHAT.matcher(line);
         if (!m.find()) return;
         String name = m.group(1), text = m.group(2).trim();
-        if (auctionOn) {
+        if (auctionOn && System.currentTimeMillis() < auctionEnd) {
             Matcher b = BID.matcher(text);
             if (b.find()) {
                 long amt = ChatParser.parse(b.group(1), b.group(2));
@@ -54,7 +55,7 @@ public final class Events {
     }
 
     public static void onIncomingPayment(String player, long amount) {
-        if (auctionOn) recordBid(player, amount, true);
+        if (auctionOn && System.currentTimeMillis() < auctionEnd + PAYMENT_GRACE_MS) recordBid(player, amount, true);
     }
 
     private static void recordBid(String player, long amount, boolean paid) {
@@ -79,7 +80,7 @@ public final class Events {
 
     public static void onTick(ClientTickEvent.Post e) {
         long now = System.currentTimeMillis();
-        if (auctionOn && now >= auctionEnd) endAuction();
+        if (auctionOn && now >= auctionEnd + PAYMENT_GRACE_MS) endAuction();
         if (giveawayOn && now >= giveawayEnd) draw();
     }
 
@@ -104,7 +105,9 @@ public final class Events {
         int x = 8 + xOffset, y = top;
         int width = Math.min(230, Math.max(100, g.guiWidth() - 16));
         if (auctionOn) {
-            long secondsLeft = Math.max(0, (auctionEnd - now) / 1000);
+            boolean paymentWindow = now >= auctionEnd;
+            long displayEnd = paymentWindow ? auctionEnd + PAYMENT_GRACE_MS : auctionEnd;
+            long secondsLeft = Math.max(0, (displayEnd - now + 999) / 1000);
             float pulse = (float) (0.5 + 0.5 * Math.sin(now / 180.0));
             int cardHeight = 58;
             g.fill(x, y, x + width, y + cardHeight, GamblePlus.withOpacity(0xD9101722, opacity));
@@ -112,14 +115,15 @@ public final class Events {
             g.fill(x, y + 2, x + 3, y + cardHeight, GamblePlus.withOpacity(0xFFFFA83D, opacity));
             g.fill(x + 10, y + 7, x + 15 + Math.round(5 * pulse), y + 12,
                     GamblePlus.withOpacity(0xFFFFA83D, opacity));
-            g.text(mc.font, "LIVE AUCTION", x + 19, y + 7, GamblePlus.withOpacity(0xFFFFB45C, opacity), true);
+            g.text(mc.font, paymentWindow ? "PAYMENT WINDOW" : "LIVE AUCTION", x + 19, y + 7,
+                    GamblePlus.withOpacity(0xFFFFB45C, opacity), true);
             g.text(mc.font, secondsLeft + "s", x + width - 36, y + 7, GamblePlus.withOpacity(0xFFFFE6C7, opacity), true);
             g.text(mc.font, mc.font.plainSubstrByWidth(auctionItem, width - 20), x + 10, y + 20, GamblePlus.withOpacity(0xFFFFFFFF, opacity), true);
-            String bidLine = highBidder == null
-                    ? "Waiting for bids · min " + Ledger.fmt(startBid)
-                    : highBidder + " leads · " + Ledger.fmt(highBid);
+            String bidLine = paymentWindow
+                    ? (highBidder == null ? "Bidding closed · waiting for payment" : highBidder + " leads · " + Ledger.fmt(highBid))
+                    : (highBidder == null ? "Waiting for bids · min " + Ledger.fmt(startBid) : highBidder + " leads · " + Ledger.fmt(highBid));
             g.text(mc.font, mc.font.plainSubstrByWidth(bidLine, width - 20), x + 10, y + 34, GamblePlus.withOpacity(0xFFE2E8F0, opacity), true);
-            drawTimerBar(g, x + 10, y + 49, width - 20, auctionStart, auctionEnd, now, 0xFFFFA83D, opacity);
+            drawTimerBar(g, x + 10, y + 49, width - 20, auctionStart, displayEnd, now, 0xFFFFA83D, opacity);
             y += cardHeight + 6;
         }
         if (giveawayOn) {
@@ -181,7 +185,7 @@ public final class Events {
                         auctionEnd = auctionStart + IntegerArgumentType.getInteger(c, "seconds") * 1000L;
                         highBid = 0; highBidder = null; highBidPaid = false; auctionOn = true;
                         return reply(c.getSource(), "Auction started for " + auctionItem
-                            + ". Incoming /pay counts as a bid; chat bids like 'bid 5k' are also tracked. Announce it yourself.");
+                            + ". Incoming /pay counts during bidding and for 30 seconds after the timer; chat bids stop at zero. Announce it yourself.");
                     })))))
                 .then(Commands.literal("end").executes(c -> { if (auctionOn) endAuction(); return Command.SINGLE_SUCCESS; }))
                 .then(Commands.literal("cancel").executes(c -> { auctionOn = false; return reply(c.getSource(), "Auction cancelled."); })))
@@ -199,9 +203,10 @@ public final class Events {
                 .then(Commands.literal("cancel").executes(c -> { giveawayOn = false; return reply(c.getSource(), "Giveaway cancelled."); })))
             .then(Commands.literal("twitch")
                 .then(Commands.literal("off").executes(c -> { TwitchChat.stop(); return reply(c.getSource(), "Twitch chat off."); }))
+                .then(Commands.literal("status").executes(c -> reply(c.getSource(), "Twitch chat: " + TwitchChat.status())))
                 .then(Commands.argument("channel", StringArgumentType.word()).executes(c -> {
                     TwitchChat.start(StringArgumentType.getString(c, "channel"));
-                    return reply(c.getSource(), "Connecting to Twitch chat...");
+                    return reply(c.getSource(), "Connecting to Twitch chat. Check /gp twitch status for the connection result.");
                 }))));
     }
 }
